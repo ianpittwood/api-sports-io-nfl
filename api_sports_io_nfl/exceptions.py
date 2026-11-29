@@ -10,10 +10,18 @@ class ApiError(Exception):
         self.message = message
         if self.message is None:
             self.message = "An unknown API error occurred."
+        super().__init__(self.message)
         self.response = response
+        self.response_errors = None
+        if self.response is not None:
+            try:
+                self.response_errors = self.response.json().get("errors", None)
+            except ValueError:
+                self.response_errors = None
         current_frame = inspect.currentframe()
-        self.line_number = current_frame.f_lineno
-        self.file_name = current_frame.f_back
+        caller_frame = current_frame.f_back if current_frame is not None else None
+        self.line_number = caller_frame.f_lineno if caller_frame is not None else None
+        self.file_name = caller_frame.f_code.co_filename if caller_frame is not None else None
 
     def __str__(self):
         return f"{self.message} ({self.file_name}:{self.line_number})"
@@ -26,9 +34,7 @@ class Api401Error(ApiError):
         self.message = message
         if self.message is None:
             self.message = "API returned a 401 error. Check your API key and usage limits."
-        super().__init__(self.message)
-        if self.response is not None:
-            self.response_errors = self.response.json().get("errors", None)
+        super().__init__(self.message, response=response)
 
     def __str__(self):
         s = super().__str__()
@@ -44,9 +50,7 @@ class Api404Error(ApiError):
         self.message = message
         if self.message is None:
             self.message = "API returned a 404 error. Check your parameters."
-        super().__init__(self.message)
-        if self.response is not None:
-            self.response_errors = self.response.json().get("errors", None)
+        super().__init__(self.message, response=response)
 
     def __str__(self):
         s = super().__str__()
@@ -62,9 +66,7 @@ class Api429Error(ApiError):
         self.message = message
         if self.message is None:
             self.message = "API returned a 429 error."
-        super().__init__(self.message)
-        if self.response is not None:
-            self.response_errors = self.response.json().get("errors", None)
+        super().__init__(self.message, response=response)
 
     def __str__(self):
         s = super().__str__()
@@ -80,9 +82,7 @@ class Api500Error(ApiError):
         self.message = message
         if self.message is None:
             self.message = "API returned a 500 server error."
-        super().__init__(self.message)
-        if self.response is not None:
-            self.response_errors = self.response.json().get("errors", None)
+        super().__init__(self.message, response=response)
 
     def __str__(self):
         s = super().__str__()
